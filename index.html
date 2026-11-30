@@ -493,6 +493,7 @@
                     Temperature</span
                   >
                   <strong id="win-temp" class="metric-value">--</strong>
+                  <span id="win-feels-like" class="metric-subvalue">Feels like --</span> 
                 </div>
                 <div class="metric-box white-bg">
                   <span class="metric-label">
@@ -544,6 +545,9 @@
                   <strong id="win-wind" class="metric-value">--</strong>
                 </div>
               </div>
+                <p id="win-sun-times" class="helper-text" style="margin-top: 10px; margin-bottom: 0">
+                  Sunrise: <strong id="win-sunrise">--</strong> · Sunset: <strong id="win-sunset">--</strong>
+                </p>
             </div>
 
             <div class="card">
@@ -655,6 +659,7 @@
                 <div class="metric-box">
                   <span class="metric-label">Temperature</span>
                   <strong id="temp-value" class="metric-value">--</strong>
+                  <span id="temp-feels-like" class="metric-subvalue">Feels like --</span>
                 </div>
                 <div class="metric-box">
                   <span class="metric-label">Rain chance</span>
@@ -665,7 +670,9 @@
                   <strong id="wind-value" class="metric-value">--</strong>
                 </div>
               </div>
-
+              <p id="forecast-sun-times" class="helper-text" style="margin-top: 0; margin-bottom: 14px">
+                Sunrise: <strong id="forecast-sunrise">--</strong> · Sunset: <strong id="forecast-sunset">--</strong>
+              </p>
               <div class="two-col-row" style="margin-bottom: 0">
                 <button class="btn btn-primary" data-target="screen-window">
                   Back to my run
@@ -704,6 +711,10 @@
             <span class="current-date">Today</span> · <span id="hourly-source-label">Live hourly forecast</span>
           </p>
 
+          <p id="hourly-sun-times" class="helper-text" style="margin-top: -10px; margin-bottom: 14px">
+            Sunrise: <strong id="hourly-sunrise">--</strong> · Sunset: <strong id="hourly-sunset">--</strong> 
+          </p>
+
           <!-- Hourly Forecast Cards (Populated dynamically by app.js) -->
           <div id="hourly-cards-grid" class="hourly-grid"></div>
 
@@ -726,7 +737,7 @@
           <button class="btn btn-outline back-btn-fixed js-back-btn">
             Back
           </button>
-        </section>
+        </section> 
 
         <!-- ================= SCREEN 7: COMPARE START TIMES ================= -->
         <section id="screen-compare" class="screen">

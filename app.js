@@ -44,6 +44,7 @@ let weatherState = {
   retrievedAt: "Fetching live forecast...",
   alertStatus: "checking", // "clear" | "active" | "failed"
   alertHeadline: "Checking active weather alerts...",
+  sunByDate: {},
   hours: [] // { timeISO, dateStr, hour24, tempF, rain, precipMm, windSpeedMph, windSpeedLabel, windDir, shortForecast, humidity }
 };
 
@@ -259,6 +260,14 @@ function formatMinutesTo12Hr(totalMinutes) {
   return `${hours12}:${paddedMins} ${period}`;
 }
 
+function formatSunTimeISO(isoStr) {
+  if (!isoStr || typeof isoStr !== "string" || !isoStr.includes("T")) return "--";
+  const timePart = isoStr.split("T")[1];
+  const [hh, mm] = timePart.split(":").map(Number);
+  if (!Number.isFinite(hh) || !Number.isFinite(mm)) return "--";
+  return formatMinutesTo12Hr(hh * 60 + mm); 
+}
+
 function formatMinutesTo24HrInput(totalMinutes) {
   const normalized = ((totalMinutes % 1440) + 1440) % 1440;
   const hours24 = String(Math.floor(normalized / 60)).padStart(2, "0");
@@ -357,7 +366,7 @@ function formatPrecipIntensity(precipMm, popPercent) {
 async function fetchLiveWeatherForLocation(lat, lon) {
   const requestId = ++weatherRequestId;
   const next = {
-    loading: true, error: null, hours: [],
+    loading: true, error: null, hours: [], sunByDate: {},
     source: `Loading forecast (${Number(lat).toFixed(4)}, ${Number(lon).toFixed(4)})`,
     retrievedAt: "Fetching live forecast...",
     alertStatus: "checking", alertHeadline: "Checking official NWS alerts..."
@@ -373,7 +382,7 @@ async function fetchLiveWeatherForLocation(lat, lon) {
   const roundedLon = Number(lon).toFixed(4);
   const nowStr = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
-  const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${roundedLat}&longitude=${roundedLon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=3`;
+  const omUrl = `https://api.open-meteo.com/v1/forecast?latitude=${roundedLat}&longitude=${roundedLon}&hourly=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m,wind_direction_10m&daily=sunrise,sunset&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=3`;
   const alertsUrl = `https://api.weather.gov/alerts/active?point=${roundedLat},${roundedLon}`;
 
   const [omSettled, alertsSettled] = await Promise.allSettled([
@@ -421,6 +430,20 @@ async function fetchLiveWeatherForLocation(lat, lon) {
       const times = omData.hourly?.time;
       if (!Array.isArray(times) || !times.length) throw new Error("Empty hourly forecast");
 
+      const sunByDate = {};
+      const dailyDates = omData.daily?.time || [];
+      const sunrises = omData.daily?.sunrise || [];
+      const sunsets = omData.daily?.sunset || [];
+      dailyDates.forEach((dStr, i) => {
+        sunByDate[dStr] = {
+          sunriseISO: sunrises[i] || null,
+          sunsetISO: sunsets[i] || null,   
+          sunrise: formatSunTimeISO(sunrises[i]),
+          sunset: formatSunTimeISO(sunsets[i])
+        };
+      });
+      next.sunByDate = sunByDate;
+
       next.hours = times.map((t, idx) => {
         const [datePart, timePart] = t.split("T");
         const hour24 = parseInt(timePart.split(":")[0], 10);
@@ -432,6 +455,7 @@ async function fetchLiveWeatherForLocation(lat, lon) {
           dateStr: datePart,
           hour24,
           tempF: numberOrNull(omData.hourly.temperature_2m?.[idx]),
+          feelsLikeF: numberOrNull(omData.hourly.apparent_temperature?.[idx]),
           rain: numberOrNull(omData.hourly.precipitation_probability?.[idx]),
           precipMm: numberOrNull(omData.hourly.precipitation?.[idx]),
           windSpeedMph: windMph,
@@ -506,7 +530,7 @@ async function fetchLiveWeatherForLocation(lat, lon) {
 function getHourData(targetHour24, targetDateStr) {
   const dateStr = targetDateStr || document.getElementById("run-date-input")?.value || getDefaultDateString();
   return weatherState.hours.find((h) => h.dateStr === dateStr && h.hour24 === targetHour24) || {
-    available: false, tempF: null, rain: null, precipMm: null,
+    available: false, tempF: null, feelsLikeF: null, rain: null, precipMm: null,
     windSpeedMph: null, windSpeedLabel: "Unavailable", windDir: "",
     shortForecast: weatherState.loading ? "Loading forecast..." : "Forecast unavailable",
     humidity: null
@@ -751,6 +775,27 @@ function renderWeatherForHour(targetHour24, dateStr) {
   document.getElementById("rain-value").textContent = `${percent(h.rain)} · ${precipInfo.amountText}`;
   document.getElementById("wind-value").textContent = `${h.windSpeedLabel} ${h.windDir}`.trim();
 
+  const feelsLikeText = `Feels like ${formatTemp(h.feelsLikeF)}`;
+  const winFeelsEl = document.getElementById("win-feels-like");
+  const forecastFeelsEl = document.getElementById("temp-feels-like");
+
+  if (winFeelsEl) winFeelsEl.textContent = feelsLikeText;
+  if (forecastFeelsEl) forecastFeelsEl.textContent = feelsLikeText;
+
+  const sunInfo = weatherState.sunByDate?.[dateStr] || {};
+  const sunriseVal = sunInfo.sunrise || "--";
+  const sunsetVal = sunInfo.sunset || "--";
+
+  ["win-sunrise", "forecast-sunrise"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = sunriseVal;
+  });
+
+  ["win-sunset", "forecast-sunset"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = sunsetVal;
+  });
+
   const windowCard = document.getElementById("window-status-card");
   const windowTitle = document.getElementById("window-status-title");
   const windowDesc = document.getElementById("window-status-desc");
@@ -880,15 +925,36 @@ document.getElementById("btn-use-slot2")?.addEventListener("click", () => {
   showScreen("screen-window");
 });
 
+function getHourFromISO(isoStr) {
+  if (!isoStr || typeof isoStr !== "string" || !isoStr.includes("T")) return null; 
+  const hh = parseInt(isoStr.split("T")[1].split(":")[0], 10); 
+  return Number.isFinite(hh) ? hh : null;
+} 
+
 // 8. Render 24-Hour Scrollable Cards on Hourly Forecast Screen
 function renderHourlyForecastCards(startHour24, dateStr) {
   const grid = document.getElementById("hourly-cards-grid");
   if (!grid) return;
 
+  const sunInfo = weatherState.sunByDate?.[dateStr] || {};
+  const hourlySunriseEl = document.getElementById("hourly-sunrise");
+  const hourlySunsetEl = document.getElementById("hourly-sunset");
+  if (hourlySunriseEl) hourlySunriseEl.textContent = sunInfo.sunrise || "--";
+  if (hourlySunsetEl) hourlySunsetEl.textContent = sunInfo.sunset || "--";
+
   const cardsHtml = Array.from({ length: 24 }, (_, offset) => offset)
     .map((offset) => {
       const slotDateStr = dateAtOffset(dateStr, (startHour24 + offset) * 60);
       const hour24 = (startHour24 + offset) % 24;
+      const slotSun = weatherState.sunByDate?.[slotDateStr] || {};
+      const isSunriseHour = getHourFromISO(slotSun.sunriseISO) === hour24;
+      const isSunsetHour = getHourFromISO(slotSun.sunsetISO) === hour24;
+      const sunEvents = [];
+      if (isSunriseHour && slotSun.sunrise) sunEvents.push(`Sunrise: ${slotSun.sunrise}`);
+      if (isSunsetHour && slotSun.sunset) sunEvents.push(`Sunset: ${slotSun.sunset}`);
+      const sunBadgeHtml = sunEvents.length
+        ? `<span class="hour-sun">${sunEvents.join(" · ")}</span>`
+        : "";
       const timeLabel = `${formatDateLabel(slotDateStr)} ${formatMinutesTo12Hr(hour24 * 60)}`;
       const h = getHourData(hour24, slotDateStr);
       const precipInfo = formatPrecipIntensity(h.precipMm, h.rain);
@@ -907,9 +973,11 @@ function renderHourlyForecastCards(startHour24, dateStr) {
         <strong class="hour-time">${timeLabel}</strong>
         <span class="hour-icon">${icon}</span>
         <strong class="hour-main">${formatTemp(h.tempF)} · rain ${percent(h.rain)}</strong>
+        <span class="hour-feels-like">Feels like ${formatTemp(h.feelsLikeF)}</span>
         <span class="precip-pill">${precipInfo.shortText}</span>
         <p class="hour-desc">${h.windSpeedLabel} ${h.windDir} · ${h.shortForecast}</p>
         <span class="hour-humidity">Humidity: ${percent(h.humidity)}</span>
+        ${sunBadgeHtml}
       </div>
     `;
     })

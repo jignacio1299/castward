@@ -501,6 +501,14 @@ body {
   font-size: 20px;
 }
 
+.metric-subvalue {
+  display: block;
+  margin-top: 4px; 
+  font-size: 12px; 
+  color: #5c645d;
+  font-weight: 500;
+}
+
 .footer {
   display: flex;
   justify-content: space-between;
@@ -527,15 +535,6 @@ body {
 }
 
 /* Hourly Forecast Screen Grid */
-.hourly-grid {
-  display: flex;
-  gap: 16px;
-  overflow-x: auto;
-  padding-bottom: 12px;
-  margin-bottom: 18px;
-  scroll-snap-type: x mandatory;
-}
-
 /* Scoller */
 .hourly-grid::-webkit-scrollbar {
   height: 8px;
@@ -547,6 +546,15 @@ body {
 .hourly-grid::-webkit-scrollbar-thumb {
   background: #2c6e49;
   border-radius: 999px;
+}
+
+.hourly-grid {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  margin-bottom: 18px;
+  scroll-snap-type: x mandatory;
 }
 
 .hour-card {
@@ -581,6 +589,13 @@ body {
   color: #1e2420;
 }
 
+.hour-feels-like {
+  font-size: 12px;
+  color: #5c645d;
+  font-weight: 600; 
+  margin-top: -6px;
+}
+
 .hour-desc {
   font-size: 13px;
   color: #4a544c;
@@ -592,6 +607,18 @@ body {
   color: #6c756b;
   margin-top: auto;
   padding-top: 6px;
+}
+
+.hour-sun {
+  display: inline-block; 
+  align-self: flex-start;
+  font-size: 11px; 
+  font-weight: 600;
+  color: #855213;
+  background-color: #faeed7;
+  border: 1px solid #efd8ad;
+  padding: 4px 10px; 
+  border-radius: 999px;
 }
 
 .back-btn-fixed {
