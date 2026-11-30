@@ -1,3 +1,7 @@
+
+
+
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -864,6 +868,99 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Clothing Column & Reset Header */
+.clothing-left-col {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.card-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.card-header-row h3 {
+  margin-bottom: 0;
+}
+
+/* Casty Clothing Preview Card */
+.casty-outfit-card {
+  background: #f7f6f1;
+  padding: 18px 20px;
+}
+
+.casty-outfit-layout {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.casty-preview-stage {
+  width: 126px;
+  height: 140px;
+  background: #ffffff;
+  border: 1px solid #e6e4dd;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 6px;
+}
+
+.casty-preview-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.casty-outfit-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.casty-outfit-details strong {
+  display: block;
+  font-size: 15px;
+  color: #1e2420;
+  margin-bottom: 4px;
+}
+
+.casty-outfit-details p {
+  font-size: 12.5px;
+  color: #4a544c;
+  line-height: 1.4;
+}
+
+.casty-outfit-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.casty-gear-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e6f2ea;
+  border: 1px solid #c4e2ce;
+  color: #24583c;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.casty-gear-pill.empty {
+  background: #ffffff;
+  border-color: #d4dad1;
+  color: #6c756b;
+}
+
 @media (max-width: 640px) {
   .top-bar { flex-direction: column; align-items: stretch; gap: 12px; padding: 16px; }
   .nav-pills { justify-content: space-between; gap: 2px; padding: 6px; }
@@ -878,4 +975,7 @@ body {
   .footer { padding: 16px; gap: 12px; flex-wrap: wrap; }
   .annotation-item .ann-meta { flex-wrap: wrap; gap: 6px; }
   .search-row input { min-width: 0; }
+  .casty-outfit-layout { flex-direction: column; text-align: center; gap: 14px; }
+  .casty-outfit-badges { justify-content: center; }
+  .card-header-row { flex-wrap: wrap; }
 }

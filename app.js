@@ -1,3 +1,4 @@
+
 // Castward - Production Client Application (Local Hourly Forecast, NWS Alerts & Persistence)
 const STORAGE_KEY = "castward_user_state_v1";
 
@@ -987,6 +988,102 @@ function renderHourlyForecastCards(startHour24, dateStr) {
 }
 
 // 9. Dynamic Weather-Aware Clothing Logic
+let lastClothingContext = { rawTempF: null, effectiveTempF: null };
+
+function updateCastyClothingPreview() {
+  const svg = document.getElementById("casty-clothing-svg");
+  if (!svg) return;
+
+  const { rawTempF, effectiveTempF } = lastClothingContext;
+  const hasTemp = Number.isFinite(rawTempF) && Number.isFinite(effectiveTempF);
+
+  const hasBase = Boolean(document.getElementById("gear-base")?.checked);
+  const hasLayer = Boolean(document.getElementById("gear-layer")?.checked);
+  const hasShell = Boolean(document.getElementById("gear-shell")?.checked);
+  const hasAcc = Boolean(document.getElementById("gear-acc")?.checked);
+
+  const baseVariant = !hasTemp
+    ? "long"
+    : effectiveTempF < 40
+    ? "thermal"
+    : effectiveTempF < 55
+    ? "long"
+    : effectiveTempF < 68
+    ? "short"
+    : "singlet";
+
+  const layerVariant = !hasTemp
+    ? "vest"
+    : effectiveTempF < 40
+    ? "fleece"
+    : effectiveTempF < 55
+    ? "vest"
+    : "light";
+
+  const accVariant = hasTemp && rawTempF < 45 ? "cold" : "warm";
+
+  const toggle = (id, show) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle("hidden", !show);
+  };
+
+  // Base layer & thermal tights
+  toggle("casty-base-singlet", hasBase && baseVariant === "singlet");
+  toggle("casty-base-short", hasBase && baseVariant === "short");
+  toggle("casty-base-long", hasBase && baseVariant === "long");
+  toggle("casty-base-thermal", hasBase && baseVariant === "thermal");
+  toggle("casty-tights", hasBase && baseVariant === "thermal");
+
+  // Mid-layer
+  toggle("casty-layer-fleece", hasLayer && layerVariant === "fleece");
+  toggle("casty-layer-vest", hasLayer && layerVariant === "vest");
+  toggle("casty-layer-light", hasLayer && layerVariant === "light");
+
+  // Outer shell + back hood
+  toggle("casty-gear-shell", hasShell);
+  toggle("casty-shell-hood", hasShell);
+
+  // Accessories (cold: headband + gloves + sash | warm: cap + sunglasses + armband)
+  toggle("casty-acc-cold", hasAcc && accVariant === "cold");
+  toggle("casty-acc-warm", hasAcc && accVariant === "warm");
+
+  // Update caption & equipped item pills
+  const selectedItems = [
+    { checked: hasBase, label: document.getElementById("gear-base-title")?.textContent || "Base layer" },
+    { checked: hasLayer, label: document.getElementById("gear-layer-title")?.textContent || "Mid-layer" },
+    { checked: hasShell, label: document.getElementById("gear-shell-title")?.textContent || "Outer shell" },
+    { checked: hasAcc, label: document.getElementById("gear-acc-title")?.textContent || "Accessories" }
+  ].filter((item) => item.checked);
+
+  const titleEl = document.getElementById("casty-outfit-title");
+  const statusEl = document.getElementById("casty-outfit-status");
+  const badgesEl = document.getElementById("casty-outfit-badges");
+
+  if (titleEl) {
+    titleEl.textContent =
+      selectedItems.length === 0
+        ? "Casty needs an outfit"
+        : `Casty is wearing ${selectedItems.length} selected ${selectedItems.length === 1 ? "item" : "items"}`;
+  }
+
+  if (statusEl) {
+    statusEl.textContent =
+      selectedItems.length === 0
+        ? "Check any items above to see Casty dressed for your run."
+        : hasTemp
+        ? `Dressed for ${formatTemp(rawTempF)} (${appState.activity === "run-walk" ? "run-walk" : "running"}, ${appState.clothingPref} warmth).`
+        : "Showing your manually selected running layers.";
+  }
+
+  if (badgesEl) {
+    badgesEl.replaceChildren(
+      ...(selectedItems.length
+        ? selectedItems.map((item) => textElement("span", "casty-gear-pill", `✓ ${item.label}`))
+        : [textElement("span", "casty-gear-pill empty", "No items selected")])
+    );
+  }
+}
+
 function updateClothingRecommendations(targetHour24, dateStr) {
   const startMins = parseTimeToMinutes(document.getElementById("start-time-input")?.value || "06:30");
   const hour24 = targetHour24 !== undefined ? targetHour24 : Math.floor(startMins / 60);
@@ -1033,6 +1130,8 @@ function updateClothingRecommendations(targetHour24, dateStr) {
       document.getElementById(`gear-${name}`).checked = appState.manualOverrides[`gear-${name}`] ?? false;
     }
     reasonEl.textContent = "Clothing recommendations unavailable without temperature data.";
+    lastClothingContext = { rawTempF: null, effectiveTempF: null };
+    updateCastyClothingPreview();
     return;
   }
   if (effectiveTempF < 40) {
@@ -1098,6 +1197,9 @@ function updateClothingRecommendations(targetHour24, dateStr) {
       cb.checked = appState.manualOverrides[id];
     }
   });
+
+  lastClothingContext = { rawTempF, effectiveTempF };
+  updateCastyClothingPreview();
 }
 
 document.querySelectorAll("[data-activity]").forEach((btn) => {
@@ -1123,7 +1225,24 @@ document.querySelectorAll("[data-pref]").forEach((btn) => {
       appState.manualOverrides[id] = cb.checked;
       saveState();
       updateSavedClothingSummary();
+      updateCastyClothingPreview();
     });
+  }
+});
+
+let resetClothingFeedbackTimer = null;
+document.getElementById("btn-reset-clothing")?.addEventListener("click", () => {
+  appState.manualOverrides = {};
+  saveState();
+  updateRunCalculations();
+
+  const resetBtn = document.getElementById("btn-reset-clothing");
+  if (resetBtn) {
+    resetBtn.textContent = "Reset ✓";
+    clearTimeout(resetClothingFeedbackTimer);
+    resetClothingFeedbackTimer = setTimeout(() => {
+      resetBtn.textContent = "Reset to recommended";
+    }, 1400);
   }
 });
 

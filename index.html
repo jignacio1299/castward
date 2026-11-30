@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -842,8 +843,9 @@
           </p>
 
           <div class="content-grid">
-            <div class="card">
-              <h3>Activity &amp; comfort preference</h3>
+            <div class="clothing-left-col">
+              <div class="card">
+                <h3>Activity &amp; comfort preference</h3>
 
               <span class="section-label">Activity profile</span>
               <div class="two-col-row">
@@ -872,10 +874,440 @@
                 <strong>Why the suggestion changes</strong>
                 <p id="clothing-reason-text"></p>
               </div>
+              </div>
+
+            <!-- Casty Live Outfit Preview -->
+            <div class="card casty-outfit-card">
+              <div class="casty-outfit-layout">
+                <div class="casty-preview-stage">
+                  <svg
+                    id="casty-clothing-svg"
+                    class="casty-preview-svg"
+                    width="160"
+                    height="180"
+                    viewBox="0 0 160 180"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    role="img"
+                    aria-label="Casty wearing your selected running clothes"
+                  >
+                    <!-- Ground Shadow -->
+                    <path
+                      d="M80 176C100.987 176 118 172.866 118 169C118 165.134 100.987 162 80 162C59.0132 162 42 165.134 42 169C42 172.866 59.0132 176 80 176Z"
+                      fill="#E5F0E7"
+                    />
+
+                    <!-- Outer Shell Back Hood (behind head/neck) -->
+                    <g id="casty-shell-hood" class="casty-layer hidden">
+                      <path
+                        d="M49 98C57 83 103 83 111 98L106 106H54L49 98Z"
+                        fill="#2C4557"
+                        stroke="#243C35"
+                        stroke-width="3"
+                        stroke-linejoin="round"
+                      />
+                    </g>
+
+                    <!-- Bare Legs -->
+                    <g id="casty-bare-legs">
+                      <path
+                        d="M63 148V163M96 148V163"
+                        stroke="#243C35"
+                        stroke-width="11"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M63 148V163M96 148V163"
+                        stroke="#FFFFFF"
+                        stroke-width="6"
+                        stroke-linecap="round"
+                      />
+                    </g>
+
+                    <!-- Thermal Tights (shown when thermal base is selected) -->
+                    <g id="casty-tights" class="casty-layer hidden">
+                      <path
+                        d="M63 146V163M96 146V163"
+                        stroke="#243C35"
+                        stroke-width="11"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M63 146V163M96 146V163"
+                        stroke="#354F47"
+                        stroke-width="6"
+                        stroke-linecap="round"
+                      />
+                    </g>
+
+                    <!-- Running Shoes -->
+                    <path
+                      d="M69 161H53C50.2386 161 48 163.239 48 166C48 168.761 50.2386 171 53 171H69C71.7614 171 74 168.761 74 166C74 163.239 71.7614 161 69 161Z"
+                      fill="white"
+                      stroke="#243C35"
+                      stroke-width="2"
+                    />
+                    <path
+                      d="M108 161H92C89.2386 161 87 163.239 87 166C87 168.761 89.2386 171 92 171H108C110.761 171 113 168.761 113 166C113 163.239 110.761 161 108 161Z"
+                      fill="white"
+                      stroke="#243C35"
+                      stroke-width="2"
+                    />
+
+                    <!-- Bare Arms -->
+                    <g id="casty-bare-arms">
+                      <path
+                        d="M54 103L37 136M106 103L123 136"
+                        stroke="#243C35"
+                        stroke-width="11"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M54 103L37 136M106 103L123 136"
+                        stroke="#FFFFFF"
+                        stroke-width="6"
+                        stroke-linecap="round"
+                      />
+                    </g>
+
+                    <!-- Neutral Base Body & Running Shorts -->
+                    <path
+                      d="M56 98C72 90 88 90 104 98L113 147C91 156 69 156 47 147L56 98Z"
+                      fill="white"
+                      stroke="#243C35"
+                      stroke-width="3"
+                      stroke-linejoin="round"
+                    />
+                    <path
+                      d="M50 137C70 143 90 143 110 137L113 148C98 154 88 153 82 149L80 144L78 149C72 153 62 154 47 148L50 137Z"
+                      fill="#5C6660"
+                      stroke="#243C35"
+                      stroke-width="2.5"
+                      stroke-linejoin="round"
+                    />
+
+                    <!-- ===== GEAR 1: BASE LAYERS ===== -->
+                    <!-- Singlet / Sleeveless (>= 68°F) -->
+                    <g id="casty-base-singlet" class="casty-layer hidden">
+                      <path
+                        d="M61 95L67 96C75 104 85 104 93 96L99 95L103 107L110 140C90 146 70 146 50 140L57 107L61 95Z"
+                        fill="#529972"
+                        stroke="#243C35"
+                        stroke-width="2.8"
+                        stroke-linejoin="round"
+                      />
+                    </g>
+
+                    <!-- Short-Sleeve Top (55-67°F) -->
+                    <g id="casty-base-short" class="casty-layer hidden">
+                      <path
+                        d="M54 103L46 117M106 103L114 117"
+                        stroke="#243C35"
+                        stroke-width="12"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M54 103L46 117M106 103L114 117"
+                        stroke="#3D8361"
+                        stroke-width="7"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M56 98C72 90 88 90 104 98L110 140C90 146 70 146 50 140L56 98Z"
+                        fill="#3D8361"
+                        stroke="#243C35"
+                        stroke-width="2.8"
+                        stroke-linejoin="round"
+                      />
+                    </g>
+
+                    <!-- Long-Sleeve Technical Top (40-54°F) -->
+                    <g id="casty-base-long" class="casty-layer hidden">
+                      <path
+                        d="M54 103L40 130M106 103L120 130"
+                        stroke="#243C35"
+                        stroke-width="12"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M54 103L40 130M106 103L120 130"
+                        stroke="#2C6E49"
+                        stroke-width="7"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M56 98C72 90 88 90 104 98L111 142C90 148 70 148 49 142L56 98Z"
+                        fill="#2C6E49"
+                        stroke="#243C35"
+                        stroke-width="2.8"
+                        stroke-linejoin="round"
+                      />
+                    </g>
+
+                    <!-- Thermal Long-Sleeve Base (< 40°F) -->
+                    <g id="casty-base-thermal" class="casty-layer hidden">
+                      <path
+                        d="M54 103L40 130M106 103L120 130"
+                        stroke="#243C35"
+                        stroke-width="12"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M54 103L40 130M106 103L120 130"
+                        stroke="#1F5338"
+                        stroke-width="7"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M56 98C72 89 88 89 104 98L112 145C91 152 69 152 48 145L56 98Z"
+                        fill="#1F5338"
+                        stroke="#243C35"
+                        stroke-width="2.8"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M68 95C76 99 84 99 92 95"
+                        stroke="#A9D4B9"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                      />
+                    </g>
+
+                    <!-- ===== GEAR 2: REMOVABLE MID-LAYERS ===== -->
+                    <!-- Quilted Zip Vest (40-54°F) -->
+                    <g id="casty-layer-vest" class="casty-layer hidden">
+                      <path
+                        d="M57 97C72 90 88 90 103 97L111 143C90 150 70 150 49 143L57 97Z"
+                        fill="#D99B52"
+                        stroke="#243C35"
+                        stroke-width="2.8"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M80 94V148M56 112H104M53 126H107"
+                        stroke="#9F6A2B"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      />
+                    </g>
+
+                    <!-- Fleece Mid-Layer (< 40°F) -->
+                    <g id="casty-layer-fleece" class="casty-layer hidden">
+                      <path
+                        d="M53 103L40 130M107 103L120 130"
+                        stroke="#243C35"
+                        stroke-width="13"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M53 103L40 130M107 103L120 130"
+                        stroke="#C98A4B"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M55 97C72 88 88 88 105 97L113 145C91 153 69 153 47 145L55 97Z"
+                        fill="#C98A4B"
+                        stroke="#243C35"
+                        stroke-width="2.8"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M80 94V116M63 130H97L95 142H65L63 130Z"
+                        stroke="#7C4E22"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                    </g>
+
+                    <!-- Light Zip Layer (>= 55°F) -->
+                    <g id="casty-layer-light" class="casty-layer hidden">
+                      <path
+                        d="M54 103L41 129M106 103L119 129"
+                        stroke="#243C35"
+                        stroke-width="12"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M54 103L41 129M106 103L119 129"
+                        stroke="#87A698"
+                        stroke-width="7"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M56 97C72 89 88 89 104 97L112 144C91 151 69 151 48 144L56 97Z"
+                        fill="#87A698"
+                        stroke="#243C35"
+                        stroke-width="2.8"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M80 94V118"
+                        stroke="#FFFFFF"
+                        stroke-width="2.5"
+                        stroke-linecap="round"
+                      />
+                    </g>
+
+                    <!-- ===== GEAR 3: WATER/WIND-RESISTANT OUTER SHELL ===== -->
+                    <g id="casty-gear-shell" class="casty-layer hidden">
+                      <!-- Shell Sleeves -->
+                      <path
+                        d="M53 103L39 131M107 103L121 131"
+                        stroke="#243C35"
+                        stroke-width="13"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M53 103L39 131M107 103L121 131"
+                        stroke="#3B596E"
+                        stroke-width="8"
+                        stroke-linecap="round"
+                      />
+                      <!-- Shell Torso with V-Collar so inner layers peek through -->
+                      <path
+                        d="M55 98L67 96L80 113L93 96L105 98L115 147C91.5 157 68.5 157 45 147L55 98Z"
+                        fill="#3B596E"
+                        stroke="#243C35"
+                        stroke-width="3"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M80 113V153M67 96L80 113L93 96"
+                        stroke="white"
+                        stroke-width="2.8"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M57 129L55 140M103 129L105 140"
+                        stroke="#98B4C7"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                      />
+                    </g>
+
+                    <!-- ===== CASTY'S HEAD ===== -->
+                    <path
+                      d="M51 41.9999L43 14.9999C43 10.9999 45 10.3332 49 12.9999L71 27.9999M109 41.9999L117 14.9999C117.667 10.9999 116 10.3332 112 12.9999L90 27.9999"
+                      fill="white"
+                      stroke-width="3"
+                      stroke-linejoin="round"
+                      stroke="#243C35"
+                    />
+                    <path
+                      d="M85 29H75C57.8792 29 44 42.8792 44 60V66C44 83.1208 57.8792 97 75 97H85C102.121 97 116 83.1208 116 66V60C116 42.8792 102.121 29 85 29Z"
+                      fill="white"
+                      stroke-width="3"
+                      stroke="#243C35"
+                    />
+                    <path
+                      d="M65 65C66.6569 65 68 63.2091 68 61C68 58.7909 66.6569 57 65 57C63.3431 57 62 58.7909 62 61C62 63.2091 63.3431 65 65 65Z"
+                      fill="#243C35"
+                    />
+                    <path
+                      d="M94 65C95.6569 65 97 63.2091 97 61C97 58.7909 95.6569 57 94 57C92.3431 57 91 58.7909 91 61C91 63.2091 92.3431 65 94 65Z"
+                      fill="#243C35"
+                    />
+                    <path
+                      d="M77 69L80 72M80 72L83 69M80 72V77M73 77C77.6667 80.3333 82.3333 80.3333 87 77"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke="#243C35"
+                    />
+
+                    <!-- ===== GEAR 4: ACCESSORIES & VISIBILITY ===== -->
+                    <!-- Cold Accessories: Headband, Gloves & Reflective Sash (< 45°F) -->
+                    <g id="casty-acc-cold" class="casty-layer hidden">
+                      <!-- Ear-warmer headband -->
+                      <path
+                        d="M45 47C66 41 94 41 115 47L116 55C94 49 66 49 44 55L45 47Z"
+                        fill="#C95B48"
+                        stroke="#243C35"
+                        stroke-width="2.2"
+                        stroke-linejoin="round"
+                      />
+                      <!-- Gloves -->
+                      <circle cx="36" cy="137" r="6.5" fill="#C95B48" stroke="#243C35" stroke-width="2.4" />
+                      <circle cx="124" cy="137" r="6.5" fill="#C95B48" stroke="#243C35" stroke-width="2.4" />
+                      <!-- High-vis reflective sash -->
+                      <path
+                        d="M59 102L107 143"
+                        stroke="#243C35"
+                        stroke-width="7.5"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M59 102L107 143"
+                        stroke="#F2C94C"
+                        stroke-width="4.5"
+                        stroke-linecap="round"
+                      />
+                    </g>
+
+                    <!-- Warm Accessories: Cap, Sunglasses & Visibility Trim (>= 45°F) -->
+                    <g id="casty-acc-warm" class="casty-layer hidden">
+                      <!-- Brimmed Running Cap -->
+                      <path
+                        d="M57 32C62 17 98 17 103 32H57Z"
+                        fill="#2C6E49"
+                        stroke="#243C35"
+                        stroke-width="2.4"
+                        stroke-linejoin="round"
+                      />
+                      <path
+                        d="M47 34C68 27 96 27 118 35C97 41 67 41 47 34Z"
+                        fill="#1F5338"
+                        stroke="#243C35"
+                        stroke-width="2.2"
+                        stroke-linejoin="round"
+                      />
+                      <!-- Sunglasses -->
+                      <path d="M44 59H53M106 59H116M76 59C78.5 57.5 81.5 57.5 84 59" stroke="#243C35" stroke-width="2.5" />
+                      <rect x="53" y="54" width="23" height="14" rx="5" fill="#1E2420" stroke="#243C35" stroke-width="2" />
+                      <rect x="84" y="54" width="23" height="14" rx="5" fill="#1E2420" stroke="#243C35" stroke-width="2" />
+                      <path d="M58 63L64 57M89 63L95 57" stroke="#A7C4B5" stroke-width="1.8" stroke-linecap="round" />
+                      <!-- Reflective Armband -->
+                      <path
+                        d="M108 116L117 112"
+                        stroke="#243C35"
+                        stroke-width="6.5"
+                        stroke-linecap="round"
+                      />
+                      <path
+                        d="M108 116L117 112"
+                        stroke="#F2C94C"
+                        stroke-width="3.5"
+                        stroke-linecap="round"
+                      />
+                    </g>
+                  </svg>
+                </div>
+
+                <div class="casty-outfit-details">
+                  <span class="section-label">Live outfit preview</span>
+                  <strong id="casty-outfit-title">Casty is ready for your run</strong>
+                  <p id="casty-outfit-status" aria-live="polite">
+                    Toggle any clothing item above to update Casty's layers.
+                  </p>
+                  <div id="casty-outfit-badges" class="casty-outfit-badges"></div>
+                </div>
+              </div>
+            </div>
             </div>
 
             <div class="card">
-              <h3>Recommended clothes to wear</h3>
+              <div class="card-header-row">
+                <h3>Recommended clothes to wear</h3>
+                <button
+                  type="button"
+                  class="btn btn-outline btn-sm"
+                  id="btn-reset-clothing"
+                >
+                  Reset to recommended
+                </button>
+              </div>
 
               <label class="gear-check-row" for="gear-base">
                 <input type="checkbox" id="gear-base" checked />
