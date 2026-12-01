@@ -34,7 +34,8 @@ const defaultState = {
   savedRun: null,
   runStarted: false,
   runStartedAt: null,
-  runCompleted: false
+  runCompleted: false,
+  timeBlocks: []
 };
 
 let appState = loadState();
@@ -72,7 +73,10 @@ function loadState() {
       ...parsed,
       location: { ...defaultState.location, ...(parsed.location || {}) },
       manualOverrides: parsed.manualOverrides || {},
-      annotations: Array.isArray(parsed.annotations) ? parsed.annotations : []
+      annotations: Array.isArray(parsed.annotations) ? parsed.annotations : [],
+      timeBlocks: Array.isArray(parsed.timeBlocks) 
+        ? parsed.timeBlocks 
+        : structuredClone(defaultState.timeBlocks) 
     };
   } catch {
     return structuredClone(defaultState);
@@ -275,6 +279,48 @@ function formatMinutesTo24HrInput(totalMinutes) {
   const mins = String(normalized % 60).padStart(2, "0");
   return `${hours24}:${mins}`;
 }
+
+const DAY_NAMES_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; 
+
+function getDayOfWeekForDateStr(dateStr) { 
+  if (!isValidCalendarDate(dateStr)) return null; 
+  return new Date(`${dateStr}T12:00:00Z`).getUTCDay(); 
+} 
+
+function formatDaysSummary(days = []) { 
+  if (!Array.isArray(days) || days.length === 0) return "No days selected"; 
+  if (days.length === 7) return "Every day"; 
+  const sorted = [...days].sort((a, b) => a - b); 
+  if (JSON.stringify(sorted) === JSON.stringify([1, 2, 3, 4, 5])) return "Mon-Fri"; 
+  if (JSON.stringify(sorted) === JSON.stringify([0, 6])) return "Sat-Sun"; 
+  return sorted.map((d) => DAY_NAMES_SHORT[d]).join(", "); 
+} 
+
+function getMatchingTimeBlockAtMinute(dateStr, minuteOfDay) { 
+  const blocks = Array.isArray(appState.timeBlocks) ? appState.timeBlocks : []; 
+  const normMin = ((minuteOfDay % 1440) + 1440) % 1440; 
+  const dayOffset = Math.floor(minuteOfDay / 1440); 
+  const checkDateStr = dayOffset === 0 ? dateStr : dateAtOffset(dateStr, dayOffset * 1440); 
+  const dayOfWeek = getDayOfWeekForDateStr(checkDateStr); 
+  if (dayOfWeek === null) return null; 
+  for (const block of blocks) { 
+    if (!block.enabled || !Array.isArray(block.days) || !block.days.includes(dayOfWeek)) continue; 
+    if (block.startMins < block.endMins) { 
+      if (normMin >= block.startMins && normMin < block.endMins) return block; 
+    } else if (block.startMins > block.endMins) { 
+      if (normMin >= block.startMins || normMin < block.endMins) return block; 
+    } 
+  } 
+  return null; 
+} 
+
+function findOverlappingTimeBlock(dateStr, startMins, durationMins) { 
+  for (let m = startMins; m < startMins + durationMins; m += 15) { 
+    const match = getMatchingTimeBlockAtMinute(dateStr, m); 
+    if (match) return match; 
+  } 
+  return getMatchingTimeBlockAtMinute(dateStr, startMins + durationMins - 1); 
+} 
 
 // 3. Weather Formatting & Precipitation Intensity Helpers
 function degreesToCardinal(deg) {
@@ -840,6 +886,9 @@ function renderCompareScreen(startMins, durationInput, homeByMins, dateStr) {
   const cond1 = evaluateRunWindow(startMins, durationInput, dateStr);
   const cond2 = evaluateRunWindow(slot2Start, durationInput, dateStr);
 
+  const block1 = findOverlappingTimeBlock(dateStr, startMins, durationInput); 
+  const block2 = findOverlappingTimeBlock(dateStr, slot2Start, durationInput); 
+
   const s1StartFormatted = formatMinutesTo12Hr(startMins);
   const s2StartFormatted = formatMinutesTo12Hr(slot2Start);
   const s1Text = `${s1StartFormatted.replace(/ [ap]\.m\./, "")}–${formatMinutesTo12Hr(slot1End)}`;
@@ -852,11 +901,13 @@ function renderCompareScreen(startMins, durationInput, homeByMins, dateStr) {
   // Update Card 1
   const card1 = document.getElementById("compare-card-1");
   const badge1 = document.getElementById("compare-badge-1");
-  card1.className = `alert-box ${cond1.level}`;
-  badge1.className = `pill-badge ${cond1.badgeClass}`;
-  badge1.textContent = cond1.badgeText;
+  card1.className = block1 ? "alert-box blocked-slot" : `alert-box ${cond1.level}`; 
+  badge1.className = block1 ? "pill-badge blocked-pill" : `pill-badge ${cond1.badgeClass}`; 
+  badge1.textContent = block1 ? `Unavailable · Time block: ${block1.label}` : cond1.badgeText; 
   document.getElementById("compare-slot1-title").textContent = s1Text;
-  document.getElementById("compare-slot1-desc").textContent = cond1.desc;
+  document.getElementById("compare-slot1-desc").textContent = block1 
+    ? `Unavailable during "${block1.label}" (${formatMinutesTo12Hr(block1.startMins)}-${formatMinutesTo12Hr(block1.endMins)}). Weather: ${cond1.desc}` 
+    : cond1.desc; 
 
   const c1Dead = document.getElementById("compare-slot1-deadline");
   if (homeByMins !== null) {
@@ -872,11 +923,13 @@ function renderCompareScreen(startMins, durationInput, homeByMins, dateStr) {
   // Update Card 2
   const card2 = document.getElementById("compare-card-2");
   const badge2 = document.getElementById("compare-badge-2");
-  card2.className = `alert-box ${cond2.level}`;
-  badge2.className = `pill-badge ${cond2.badgeClass}`;
-  badge2.textContent = cond2.badgeText;
+  card2.className = block2 ? "alert-box blocked-slot" : `alert-box ${cond2.level}`; 
+  badge2.className = block2 ? "pill-badge blocked-pill" : `pill-badge ${cond2.badgeClass}`; 
+  badge2.textContent = block2 ? `Unavailable · Time block: ${block2.label}` : cond2.badgeText; 
   document.getElementById("compare-slot2-title").textContent = s2Text + (slot2Start >= 1440 ? " (next day)" : "");
-  document.getElementById("compare-slot2-desc").textContent = cond2.desc;
+  document.getElementById("compare-slot2-desc").textContent = block2 
+    ? `Unavailable during "${block2.label}" (${formatMinutesTo12Hr(block2.startMins)}-${formatMinutesTo12Hr(block2.endMins)}). Weather: ${cond2.desc}` 
+    : cond2.desc; 
 
   const c2Dead = document.getElementById("compare-slot2-deadline");
   if (homeByMins !== null) {
@@ -969,13 +1022,20 @@ function renderHourlyForecastCards(startHour24, dateStr) {
         : "⛅";
       const activeClass = offset === 0 ? " active-start-hour" : "";
 
+      const matchedBlock = getMatchingTimeBlockAtMinute(slotDateStr, hour24 * 60); 
+      const blockedClass = matchedBlock ? " is-blocked" : ""; 
+      const timeBlockTagHtml = matchedBlock 
+        ? `<span class="timeblock-pill">Time block: ${matchedBlock.label}</span>` 
+        : ""; 
+
       return `
-      <div class="hour-card${activeClass}">
+      <div class="hour-card${activeClass}${blockedClass}">
         <strong class="hour-time">${timeLabel}</strong>
         <span class="hour-icon">${icon}</span>
         <strong class="hour-main">${formatTemp(h.tempF)} · rain ${percent(h.rain)}</strong>
         <span class="hour-feels-like">Feels like ${formatTemp(h.feelsLikeF)}</span>
         <span class="precip-pill">${precipInfo.shortText}</span>
+        ${timeBlockTagHtml}
         <p class="hour-desc">${h.windSpeedLabel} ${h.windDir} · ${h.shortForecast}</p>
         <span class="hour-humidity">Humidity: ${percent(h.humidity)}</span>
         ${sunBadgeHtml}
@@ -1636,6 +1696,92 @@ document.getElementById("btn-clear-data")?.addEventListener("click", () => {
   if (fb) fb.textContent = "Saved notes and preferences have been reset.";
 });
 
+function renderTimeBlocksList() { 
+  const listEl = document.getElementById("timeblocks-list"); 
+  if (!listEl) return; 
+  const blocks = Array.isArray(appState.timeBlocks) ? appState.timeBlocks : []; 
+  if (!blocks.length) { 
+    listEl.innerHTML = `<p class="helper-text" style="margin: 0;">No time blocks added yet.</p>`; 
+    return; 
+  } 
+  listEl.replaceChildren(...blocks.map((block) => { 
+    const item = textElement("div", `timeblock-item${block.enabled ? "" : " disabled"}`); 
+    const meta = textElement("div", "timeblock-meta"); 
+    meta.append( 
+      textElement("strong", "", block.label || "Time block"), 
+      textElement("span", "", `${formatMinutesTo12Hr(block.startMins)}–${formatMinutesTo12Hr(block.endMins)} · ${formatDaysSummary(block.days)}`) 
+    ); 
+    const actions = textElement("div", "timeblock-actions"); 
+    const toggleLabel = document.createElement("label"); 
+    toggleLabel.className = "block-toggle"; 
+    toggleLabel.title = block.enabled ? "Disable time block" : "Enable time block"; 
+    const checkbox = document.createElement("input"); 
+    checkbox.type = "checkbox"; 
+    checkbox.checked = Boolean(block.enabled); 
+    checkbox.addEventListener("change", () => { 
+      block.enabled = checkbox.checked; 
+      saveState(); 
+      updateAllViews(); 
+    }); 
+    const slider = document.createElement("span"); 
+    slider.className = "block-slider"; 
+    toggleLabel.append(checkbox, slider); 
+    const delBtn = textElement("button", "btn-delete-block", "Delete"); 
+    delBtn.type = "button"; 
+    delBtn.addEventListener("click", () => { 
+      appState.timeBlocks = appState.timeBlocks.filter((b) => b.id !== block.id); 
+      saveState(); 
+      updateAllViews(); 
+    }); 
+    actions.append(toggleLabel, delBtn); 
+    item.append(meta, actions); 
+    return item; 
+  })); 
+} 
+
+document.querySelectorAll("#timeblock-days-picker .day-pill").forEach((pill) => { 
+  pill.addEventListener("click", () => { 
+    pill.classList.toggle("active"); 
+  }); 
+}); 
+
+document.getElementById("btn-add-timeblock")?.addEventListener("click", () => { 
+  const labelInput = document.getElementById("timeblock-label-input"); 
+  const startInput = document.getElementById("timeblock-start-input"); 
+  const endInput = document.getElementById("timeblock-end-input"); 
+  const feedback = document.getElementById("timeblock-feedback"); 
+  const label = (labelInput?.value || "").trim() || "Time block"; 
+  const startMins = parseTimeToMinutes(startInput?.value || ""); 
+  const endMins = parseTimeToMinutes(endInput?.value || ""); 
+  const selectedDays = Array.from(document.querySelectorAll("#timeblock-days-picker .day-pill.active")) 
+    .map((btn) => Number(btn.dataset.day)) 
+    .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6); 
+  if (startMins === null || endMins === null) { 
+    if (feedback) feedback.textContent = "Enter valid start and end times."; 
+    return; 
+  } 
+  if (startMins === endMins) { 
+    if (feedback) feedback.textContent = "Start and end times cannot be the same."; 
+    return; 
+  } 
+  if (!selectedDays.length) { 
+    if (feedback) feedback.textContent = "Select at least one day of the week."; 
+    return; 
+  } 
+  appState.timeBlocks.push({ 
+    id: `tb-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, 
+    label, 
+    startMins, 
+    endMins, 
+    days: selectedDays.sort((a, b) => a - b), 
+    enabled: true 
+  }); 
+  saveState(); 
+  if (feedback) feedback.textContent = `Added "${label}" (${formatDaysSummary(selectedDays)}).`; 
+  if (labelInput) labelInput.value = "Work"; 
+  updateAllViews(); 
+}); 
+
 // 14. Inputs & App Initialization
 ["run-date-input", "start-time-input", "duration-input", "home-by-input"].forEach((id) => {
   const el = document.getElementById(id);
@@ -1646,6 +1792,7 @@ function updateAllViews() {
   updateRunCalculations();
   renderAnnotations();
   renderSavedRun();
+  renderTimeBlocksList();
 }
 
 function initApp() {

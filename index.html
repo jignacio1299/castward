@@ -1474,6 +1474,47 @@
                 Clear saved notes &amp; reset preferences
               </button>
             </div>
+            <div class="card"> 
+              <h3>Create Time Blocks</h3> 
+              <p class="helper-text" style="margin-top: 0"> 
+                Add time blocks (work, class, errands). 
+              </p> 
+              <div class="timeblock-form" id="timeblock-form"> 
+                <div class="two-col-row" style="margin-bottom: 0"> 
+                  <label class="input-box" for="timeblock-label-input" style="margin-bottom: 0"> 
+                    <span class="input-label">Label</span> 
+                    <input type="text" id="timeblock-label-input" value="Work" maxlength="32" placeholder="e.g., Work, Class" /> 
+                  </label> 
+                  <div class="input-box" style="margin-bottom: 0"> 
+                    <span class="input-label">Repeat days</span> 
+                    <div class="day-pills-row" id="timeblock-days-picker" style="margin-top: 4px"> 
+                      <button type="button" class="day-pill" data-day="0">Sun</button> 
+                      <button type="button" class="day-pill active" data-day="1">Mon</button> 
+                      <button type="button" class="day-pill active" data-day="2">Tue</button> 
+                      <button type="button" class="day-pill active" data-day="3">Wed</button> 
+                      <button type="button" class="day-pill active" data-day="4">Thu</button> 
+                      <button type="button" class="day-pill active" data-day="5">Fri</button> 
+                      <button type="button" class="day-pill" data-day="6">Sat</button> 
+                    </div> 
+                  </div> 
+                </div> 
+                <div class="two-col-row" style="margin-bottom: 0"> 
+                  <label class="input-box" for="timeblock-start-input" style="margin-bottom: 0"> 
+                    <span class="input-label">Start time</span> 
+                    <input type="time" id="timeblock-start-input" value="09:00" required /> 
+                  </label> 
+                  <label class="input-box" for="timeblock-end-input" style="margin-bottom: 0"> 
+                    <span class="input-label">End time</span> 
+                    <input type="time" id="timeblock-end-input" value="17:00" required /> 
+                  </label> 
+                </div> 
+                <button type="button" class="btn btn-primary full-width" id="btn-add-timeblock" style="margin-top: 0"> 
+                  Add time block 
+                </button> 
+                <p id="timeblock-feedback" class="action-feedback" role="status" style="margin-top: 0"></p> 
+              </div> 
+              <div id="timeblocks-list" class="timeblock-list"></div> 
+            </div> 
           </div>
         </section>
       </main>
