@@ -759,12 +759,19 @@
                 <p id="compare-slot1-deadline" style="margin-top: 6px; font-weight: 600"></p>
               </div>
 
-              <div id="compare-card-2" class="alert-box clear" style="margin-bottom: 0">
+              <div id="compare-card-2" class="alert-box clear" style="margin-bottom: 14px">
                 <span id="compare-badge-2" class="pill-badge clear-pill">Alternative (+1 hr)</span>
                 <strong id="compare-slot2-title" style="font-size: 16px; margin-top: 6px">--</strong>
                 <p id="compare-slot2-desc" style="margin-top: 4px">--</p>
                 <p id="compare-slot2-deadline" style="margin-top: 6px; font-weight: 600"></p>
               </div>
+
+              <div id="compare-card-3" class="alert-box clear" style="margin-bottom: 0"> 
+                <span id="compare-badge-3" class="pill-badge clear-pill">Alternative (+2 hr)</span> 
+                <strong id="compare-slot3-title" style="font-size: 16px; margin-top: 6px">--</strong> 
+                <p id="compare-slot3-desc" style="margin-top: 4px">--</p> 
+                <p id="compare-slot3-deadline" style="margin-top: 6px; font-weight: 600"></p> 
+              </div> 
             </div>
 
             <div class="card">
@@ -772,15 +779,24 @@
               <div class="info-box blue-tint">
                 <strong>Weather fit vs. schedule fit</strong>
                 <p id="compare-tradeoff-text">
-                  Comparing your selected start time with the next hour.
+                  Comparing your selected start time with +1 hr and +2 hr.
                 </p>
               </div>
 
-              <div class="two-col-row">
-                <button class="btn btn-outline" id="btn-use-slot1">Use first slot</button>
-                <button class="btn btn-outline" id="btn-use-slot2">Use second slot</button>
-              </div>
+              <div class="three-col-row"> 
+                <button type="button" class="btn btn-outline" id="btn-use-slot1">Use planned</button> 
+                <button type="button" class="btn btn-outline" id="btn-use-slot2">Use +1 hr</button> 
+                <button type="button" class="btn btn-outline" id="btn-use-slot3">Use +2 hr</button> 
+              </div> 
 
+              <div class="nudge-row"> 
+                <span class="section-label" style="margin-bottom: 0">Quick nudge (stay here to inspect):</span> 
+                <div class="nudge-btns"> 
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-nudge-back-30">-30 min</button> 
+                  <button type="button" class="btn btn-outline btn-sm" id="btn-nudge-fwd-30">+30 min</button> 
+                </div> 
+              </div> 
+              
               <button class="btn btn-primary full-width" data-target="screen-indoor">
                 Keep the time, choose indoor
               </button>

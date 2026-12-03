@@ -52,7 +52,7 @@ let weatherState = {
 
 let previousScreen = "screen-home";
 let runTimerInterval = null;
-let comparedSlots = { slot1Time: "06:30", slot2Time: "07:30" };
+let comparedSlots = { slot1Time: "06:30", slot2Time: "07:30", slot3Time: "08:30", slot1Date: "", slot2Date: "", slot3Date: "" };
 let weatherRequestId = 0;
 
 function numberOrNull(value) {
@@ -228,21 +228,21 @@ function renderInvalidPlan(plan) {
   const message = Object.values(plan.errors).join(" ");
   for (const id of ["expected-finish", "window-summary-time", "forecast-summary-time", "window-home-by",
     "win-temp", "win-rain", "win-wind", "temp-value", "rain-value", "wind-value", "clothing-time-label",
-    "compare-duration-label", "compare-homeby-label", "compare-slot1-title", "compare-slot2-title",
-    "compare-slot1-deadline", "compare-slot2-deadline", "indoor-saved-window", "indoor-saved-meta"]) {
+    "compare-duration-label", "compare-homeby-label", "compare-slot1-title", "compare-slot2-title", "compare-slot3-title", 
+    "compare-slot1-deadline", "compare-slot2-deadline", "compare-slot3-deadline", "indoor-saved-window", "indoor-saved-meta"]) { 
     document.getElementById(id).textContent = "--";
   }
   for (const id of ["home-weather-preview", "plan-return-status", "window-status-desc", "alert-desc",
-    "compare-slot1-desc", "compare-slot2-desc", "compare-tradeoff-text", "saved-plan-header"]) {
+    "compare-slot1-desc", "compare-slot2-desc", "compare-slot3-desc", "compare-tradeoff-text", "saved-plan-header"]) { 
     document.getElementById(id).textContent = `Check run details. ${message}`;
   }
   for (const id of ["window-status-title", "alert-title"]) document.getElementById(id).textContent = "Check run details";
-  for (const id of ["window-status-card", "alert-box", "compare-card-1", "compare-card-2"]) {
+  for (const id of ["window-status-card", "alert-box", "compare-card-1", "compare-card-2", "compare-card-3"]) { 
     const el = document.getElementById(id);
     el.classList.remove("danger", "caution", "clear");
     el.classList.add("neutral-banner");
   }
-  for (const id of ["compare-badge-1", "compare-badge-2"]) document.getElementById(id).textContent = "Unavailable";
+  for (const id of ["compare-badge-1", "compare-badge-2", "compare-badge-3"]) document.getElementById(id).textContent = "Unavailable"; 
   document.getElementById("late-return-box").classList.add("hidden");
   document.getElementById("hourly-cards-grid").textContent = "Check run details before viewing the forecast.";
   updateClothingRecommendations(NaN, "invalid");
@@ -871,113 +871,153 @@ function renderWeatherForHour(targetHour24, dateStr) {
 }
 
 // 7. Dynamic Compare Start Times Screen
+function formatCompareDeadlineText(finishMins, homeByMins) { 
+  if (homeByMins !== null) { 
+    const diff = homeByMins - finishMins; 
+    const formattedHomeBy = formatMinutesTo12Hr(homeByMins); 
+    if (diff === 0) { 
+      return `✓ On time for Home by ${formattedHomeBy} (excludes travel, changing & showering)`; 
+    } 
+    if (diff > 0) { 
+      return `✓ Finishes ${diff} min before Home by ${formattedHomeBy} (excludes travel, changing & showering)`; 
+    } 
+    return `! Ends ${Math.abs(diff)} min after Home by ${formattedHomeBy}`; 
+  } 
+  return `Finishes at ${formatMinutesTo12Hr(finishMins)}${finishMins >= 1440 ? " (next day)" : ""} · Flexible return`; 
+} 
+
+function applyComparedSlot(timeStr, dateStr, goToWindow = true) { 
+  if (!timeStr || !dateStr) return; 
+  document.getElementById("start-time-input").value = timeStr; 
+  document.getElementById("run-date-input").value = dateStr; 
+  updateRunCalculations(); 
+  if (goToWindow) showScreen("screen-window"); 
+} 
+
+function nudgePlannedStart(deltaMins) { 
+  const plan = readRunPlan(); 
+  if (!plan.valid) return; 
+  const shiftedMins = plan.startMins + deltaMins; 
+  const shiftedDate = dateAtOffset(plan.dateStr, shiftedMins); 
+  const shiftedTime = formatMinutesTo24HrInput(shiftedMins); 
+  applyComparedSlot(shiftedTime, shiftedDate, false); 
+} 
+
 function renderCompareScreen(startMins, durationInput, homeByMins, dateStr) {
-  const slot1End = startMins + durationInput;
-  const slot2Start = startMins + 60;
-  const slot2Date = dateAtOffset(dateStr, slot2Start);
-  const slot2End = slot2Start + durationInput;
+  const slots = [ 
+    { index: 1, label: "Planned", start: startMins }, 
+    { index: 2, label: "+1 hr", start: startMins + 60 }, 
+    { index: 3, label: "+2 hr", start: startMins + 120 } 
+  ].map((s) => { 
+    const slotDate = dateAtOffset(dateStr, s.start); 
+    const normStart = ((s.start % 1440) + 1440) % 1440; 
+    const end = s.start + durationInput; 
+    const startFormatted = formatMinutesTo12Hr(s.start); 
+    const endFormatted = formatMinutesTo12Hr(end); 
+    const rangeText = `${startFormatted.replace(/ [ap]\.m\./, "")}-${endFormatted}${end >= 1440 ? " (next day)" : ""}`; 
+    const cond = evaluateRunWindow(normStart, durationInput, slotDate); 
+    const block = findOverlappingTimeBlock(slotDate, normStart, durationInput); 
+    const missesHomeBy = homeByMins !== null && end > homeByMins; 
+    return { 
+      ...s, 
+      slotDate, 
+      normStart, 
+      end, 
+      startFormatted, 
+      rangeText, 
+      cond, 
+      block, 
+      missesHomeBy 
+    }; 
+  }); 
 
-  comparedSlots = {
-    slot1Time: formatMinutesTo24HrInput(startMins),
-    slot2Time: formatMinutesTo24HrInput(slot2Start),
-    slot1Date: dateStr, slot2Date
-  };
-
-  const cond1 = evaluateRunWindow(startMins, durationInput, dateStr);
-  const cond2 = evaluateRunWindow(slot2Start, durationInput, dateStr);
-
-  const block1 = findOverlappingTimeBlock(dateStr, startMins, durationInput); 
-  const block2 = findOverlappingTimeBlock(dateStr, slot2Start, durationInput); 
-
-  const s1StartFormatted = formatMinutesTo12Hr(startMins);
-  const s2StartFormatted = formatMinutesTo12Hr(slot2Start);
-  const s1Text = `${s1StartFormatted.replace(/ [ap]\.m\./, "")}–${formatMinutesTo12Hr(slot1End)}`;
-  const s2Text = `${s2StartFormatted.replace(/ [ap]\.m\./, "")}–${formatMinutesTo12Hr(slot2End)}`;
+  comparedSlots = { 
+    slot1Time: formatMinutesTo24HrInput(slots[0].start), 
+    slot2Time: formatMinutesTo24HrInput(slots[1].start), 
+    slot3Time: formatMinutesTo24HrInput(slots[2].start), 
+    slot1Date: slots[0].slotDate, 
+    slot2Date: slots[1].slotDate, 
+    slot3Date: slots[2].slotDate 
+  }; 
 
   document.getElementById("compare-duration-label").textContent = `${durationInput} minutes`;
   document.getElementById("compare-homeby-label").textContent =
     homeByMins !== null ? formatMinutesTo12Hr(homeByMins) : "flexible";
 
-  // Update Card 1
-  const card1 = document.getElementById("compare-card-1");
-  const badge1 = document.getElementById("compare-badge-1");
-  card1.className = block1 ? "alert-box blocked-slot" : `alert-box ${cond1.level}`; 
-  badge1.className = block1 ? "pill-badge blocked-pill" : `pill-badge ${cond1.badgeClass}`; 
-  badge1.textContent = block1 ? `Unavailable · Time block: ${block1.label}` : cond1.badgeText; 
-  document.getElementById("compare-slot1-title").textContent = s1Text;
-  document.getElementById("compare-slot1-desc").textContent = block1 
-    ? `Unavailable during "${block1.label}" (${formatMinutesTo12Hr(block1.startMins)}-${formatMinutesTo12Hr(block1.endMins)}). Weather: ${cond1.desc}` 
-    : cond1.desc; 
+  slots.forEach((slot) => { 
+    const card = document.getElementById(`compare-card-${slot.index}`); 
+    const badge = document.getElementById(`compare-badge-${slot.index}`); 
+    const titleEl = document.getElementById(`compare-slot${slot.index}-title`); 
+    const descEl = document.getElementById(`compare-slot${slot.index}-desc`); 
+    const deadEl = document.getElementById(`compare-slot${slot.index}-deadline`); 
+    if (!card || !badge || !titleEl || !descEl || !deadEl) return; 
 
-  const c1Dead = document.getElementById("compare-slot1-deadline");
-  if (homeByMins !== null) {
-    const diff1 = homeByMins - slot1End;
-    c1Dead.textContent =
-      diff1 >= 0
-        ? `✓ Finishes ${diff1} min before Home by ${formatMinutesTo12Hr(homeByMins)}`
-        : `⚠️ Ends ${Math.abs(diff1)} min after Home by ${formatMinutesTo12Hr(homeByMins)}`;
-  } else {
-    c1Dead.textContent = `Finishes at ${formatMinutesTo12Hr(slot1End)}`;
-  }
-
-  // Update Card 2
-  const card2 = document.getElementById("compare-card-2");
-  const badge2 = document.getElementById("compare-badge-2");
-  card2.className = block2 ? "alert-box blocked-slot" : `alert-box ${cond2.level}`; 
-  badge2.className = block2 ? "pill-badge blocked-pill" : `pill-badge ${cond2.badgeClass}`; 
-  badge2.textContent = block2 ? `Unavailable · Time block: ${block2.label}` : cond2.badgeText; 
-  document.getElementById("compare-slot2-title").textContent = s2Text + (slot2Start >= 1440 ? " (next day)" : "");
-  document.getElementById("compare-slot2-desc").textContent = block2 
-    ? `Unavailable during "${block2.label}" (${formatMinutesTo12Hr(block2.startMins)}-${formatMinutesTo12Hr(block2.endMins)}). Weather: ${cond2.desc}` 
-    : cond2.desc; 
-
-  const c2Dead = document.getElementById("compare-slot2-deadline");
-  if (homeByMins !== null) {
-    const diff2 = homeByMins - slot2End;
-    c2Dead.textContent =
-      diff2 >= 0
-        ? `✓ Finishes ${diff2} min before Home by ${formatMinutesTo12Hr(homeByMins)}`
-        : `⚠️ Ends ${Math.abs(diff2)} min after Home by ${formatMinutesTo12Hr(homeByMins)}`;
-  } else {
-    c2Dead.textContent = `Finishes at ${formatMinutesTo12Hr(slot2End)}`;
-  }
+    card.className = slot.block ? "alert-box blocked-slot" : `alert-box ${slot.cond.level}`; 
+    badge.className = slot.block ? "pill-badge blocked-pill" : `pill-badge ${slot.cond.badgeClass}`; 
+    badge.textContent = slot.block 
+      ? `Unavailable · Time block: ${slot.block.label}` 
+      : `${slot.label} · ${slot.cond.badgeText}`; 
+    titleEl.textContent = slot.rangeText; 
+    descEl.textContent = slot.block 
+      ? `Unavailable during "${slot.block.label}" (${formatMinutesTo12Hr(slot.block.startMins)}-${formatMinutesTo12Hr(slot.block.endMins)}). Weather: ${slot.cond.desc}` 
+      : slot.cond.desc; 
+    deadEl.textContent = formatCompareDeadlineText(slot.end, homeByMins); 
+  }); 
 
   // Dynamic Tradeoff Summary & Buttons
   const tradeoffEl = document.getElementById("compare-tradeoff-text");
   if (tradeoffEl) {
-    tradeoffEl.textContent = `First window: ${cond1.badgeText}. One hour later: ${cond2.badgeText}. Each recommendation covers the entire run; compare the ranges above.`;
-
+    const [s1, s2, s3] = slots; 
+    const statusLabel = (s) => (s.block ? `blocked by "${s.block.label}"` : s.cond.badgeText.toLowerCase()); 
+    const warnings = [s2, s3] 
+      .filter((s) => s.block || s.missesHomeBy) 
+      .map((s) => { 
+        const issues = []; 
+        if (s.block) issues.push(`hits "${s.block.label}"`); 
+        if (s.missesHomeBy) issues.push(`ends ${s.end - homeByMins} min after Home by`); 
+        return `${s.label} (${s.startFormatted}) ${issues.join(" and ")}`; 
+      }); 
+    const warningNote = warnings.length ? ` Note: ${warnings.join("; ")}.` : ""; 
+    tradeoffEl.textContent = `Planned (${s1.startFormatted}): ${statusLabel(s1)}. +1 hr (${s2.startFormatted}): ${statusLabel(s2)}. +2 hr (${s3.startFormatted}): ${statusLabel(s3)}.${warningNote}`; 
   }
 
   const btn1 = document.getElementById("btn-use-slot1");
   const btn2 = document.getElementById("btn-use-slot2");
-  if (btn1) btn1.textContent = `Use ${s1StartFormatted}`;
-  if (btn2) btn2.textContent = `Use ${s2StartFormatted}`;
+  const btn3 = document.getElementById("btn-use-slot3"); 
+  if (btn1) btn1.textContent = `Use ${slots[0].startFormatted}`; 
+  if (btn2) btn2.textContent = `Use ${slots[1].startFormatted}`; 
+  if (btn3) btn3.textContent = `Use ${slots[2].startFormatted}`; 
 
   const dateLabel = formatDateLabel(dateStr);
   const indoorWin = document.getElementById("indoor-saved-window");
   const indoorMeta = document.getElementById("indoor-saved-meta");
-  if (indoorWin) indoorWin.textContent = `${dateLabel} · ${s1Text}`;
+  if (indoorWin) indoorWin.textContent = `${dateLabel} · ${slots[0].rangeText}`; 
   if (indoorMeta) {
-    indoorMeta.textContent = `${durationInput} minutes indoors · Finish: ${formatMinutesTo12Hr(slot1End)} (${
+    indoorMeta.textContent = `${durationInput} minutes indoors · Finish: ${formatMinutesTo12Hr(slots[0].end)} (${ 
       homeByMins !== null ? `Home by ${formatMinutesTo12Hr(homeByMins)} preserved` : "Flexible return"
     })`;
   }
 }
 
 document.getElementById("btn-use-slot1")?.addEventListener("click", () => {
-  document.getElementById("start-time-input").value = comparedSlots.slot1Time;
-  document.getElementById("run-date-input").value = comparedSlots.slot1Date;
-  updateRunCalculations();
-  showScreen("screen-window");
+  applyComparedSlot(comparedSlots.slot1Time, comparedSlots.slot1Date, true); 
 });
 
 document.getElementById("btn-use-slot2")?.addEventListener("click", () => {
-  document.getElementById("start-time-input").value = comparedSlots.slot2Time;
-  document.getElementById("run-date-input").value = comparedSlots.slot2Date;
-  updateRunCalculations();
-  showScreen("screen-window");
+  applyComparedSlot(comparedSlots.slot2Time, comparedSlots.slot2Date, true); 
 });
+
+document.getElementById("btn-use-slot3")?.addEventListener("click", () => { 
+  applyComparedSlot(comparedSlots.slot3Time, comparedSlots.slot3Date, true); 
+}); 
+
+document.getElementById("btn-nudge-back-30")?.addEventListener("click", () => { 
+  nudgePlannedStart(-30); 
+}); 
+
+document.getElementById("btn-nudge-fwd-30")?.addEventListener("click", () => { 
+  nudgePlannedStart(30); 
+}); 
 
 function getHourFromISO(isoStr) {
   if (!isoStr || typeof isoStr !== "string" || !isoStr.includes("T")) return null; 
